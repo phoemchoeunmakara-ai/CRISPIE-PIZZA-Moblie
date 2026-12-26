@@ -4,11 +4,15 @@ package com.example.crispie_pizza_moblie.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
 
 import com.example.crispie_pizza_moblie.components.AppScaffold
 import com.example.crispie_pizza_moblie.components.PizzaCard
@@ -25,22 +29,36 @@ fun MenuScreen(
         mutableStateOf("All")
     }
 
+    var loadError by remember {
+        mutableStateOf<String?>(null)
+    }
+
+
+// Listen to Firestore
+    DisposableEffect(Unit) {
+
+        val registration = PizzaData.listenPizzas { error ->
+            loadError = error
+        }
+
+        onDispose {
+            registration.remove()
+        }
+    }
+
+
     val categories = listOf(
         "All",
-        "Beef",
-        "Chicken",
-        "Veggie",
-        "Special"
+        "Classic",
+        "Seafood",
+        "Special",
+        "Vegetarian"
     )
 
-    val visiblePizzas =
-        if (category == "All") {
-            PizzaData.pizzas
-        } else {
-            PizzaData.pizzas.filter {
-                it.category == category
-            }
-        }
+    val visiblePizzas = PizzaData.pizzas.filter { pizza ->
+        pizza.available &&
+                (category == "All" || pizza.category == category)
+    }
 
     AppScaffold(
         selectedRoute = "menu",
@@ -62,8 +80,13 @@ fun MenuScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            // Category filters
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                modifier = Modifier.horizontalScroll(
+                    rememberScrollState()
+                ),
+                horizontalArrangement =
+                    Arrangement.spacedBy(6.dp)
             ) {
 
                 categories.forEach { item ->
@@ -82,15 +105,45 @@ fun MenuScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            if (loadError != null) {
+                Text(
+                    text = loadError ?: "",
+                    color = Color.Red
+                )
+            }
 
-                items(visiblePizzas) { pizza ->
+            if (visiblePizzas.isEmpty()) {
 
-                    PizzaCard(pizza) {
-                        onPizzaClick(pizza.id)
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (loadError != null)
+                            "Could not load pizzas"
+                        else if (PizzaData.pizzas.isEmpty())
+                            "Loading pizzas..."
+                        else
+                            "No pizzas available"
+                    )
+                }
+
+            } else {
+
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement =
+                        Arrangement.spacedBy(10.dp)
+                ) {
+
+                    items(
+                        items = visiblePizzas,
+                        key = { it.id }
+                    ) { pizza ->
+
+                        PizzaCard(pizza) {
+                            onPizzaClick(pizza.id)
+                        }
                     }
                 }
             }

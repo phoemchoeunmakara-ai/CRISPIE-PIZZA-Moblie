@@ -1,27 +1,50 @@
 
 package com.example.crispie_pizza_moblie.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 
 import com.example.crispie_pizza_moblie.components.AppScaffold
 import com.example.crispie_pizza_moblie.components.CustomButton
 import com.example.crispie_pizza_moblie.data.CartData
 import com.example.crispie_pizza_moblie.data.OrderData
-import com.example.crispie_pizza_moblie.ui.theme.DarkRed
+import com.example.crispie_pizza_moblie.ui.theme.*
+
+private val CartCream = Color(0xFFFFF5E6)
+private val CartRed = Color(0xFF850D1C)
+private val CartOrange = Color(0xFFEF4809)
+private val CartPeach = Color(0xFFFFE5D2)
 
 @Composable
 fun CartScreen(
     onBack: () -> Unit,
     onNavigate: (String) -> Unit
 ) {
+
+    var orderPlaced by remember {
+        mutableStateOf(false)
+    }
+
+    val items = CartData.items
+
     AppScaffold(
         selectedRoute = "cart",
         onNavigate = onNavigate
@@ -30,95 +53,313 @@ fun CartScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(CartCream)
                 .padding(padding)
-                .padding(16.dp)
+                .padding(horizontal = 16.dp)
         ) {
 
-            TextButton(onClick = onBack) {
-                Text("← Back")
+            // HEADER
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.Default.ArrowBack,
+                        contentDescription = "Back",
+                        tint = CartRed
+                    )
+                }
+
+                Column {
+                    Text(
+                        "My Cart 🛒",
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = CartRed
+                    )
+
+                    Text(
+                        "${items.size} pizza items in your cart",
+                        fontSize = 12.sp,
+                        color = Color.Gray
+                    )
+                }
             }
 
-            Text(
-                text = "My Cart",
-                fontSize = 26.sp,
-                color = DarkRed
-            )
+            if (items.isEmpty()) {
 
-            if (CartData.items.isEmpty()) {
-
-                Spacer(Modifier.height(30.dp))
-
-                Text("Your cart is empty.")
-
-                TextButton(
-                    onClick = { onNavigate("menu") }
+                // EMPTY CART
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    Text("Browse Menu")
+
+                    Text("🍕", fontSize = 75.sp)
+
+                    Spacer(Modifier.height(15.dp))
+
+                    Text(
+                        "Your cart is empty",
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = CartRed
+                    )
+
+                    Text(
+                        "Let's order your favorite pizza!",
+                        color = Color.Gray,
+                        fontSize = 13.sp
+                    )
+
+                    Button(
+                        onClick = {
+                            onNavigate("menu")
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CartRed
+                        )
+                    ) {
+                        Text("Browse Menu")
+                    }
                 }
 
             } else {
 
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                // DELIVERY INFORMATION
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp),
+                    shape = RoundedCornerShape(17.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = CartRed
+                    )
                 ) {
 
-                    itemsIndexed(CartData.items) { index, item ->
+                    Row(
+                        modifier = Modifier.padding(15.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+
+                        Surface(
+                            modifier = Modifier.size(48.dp),
+                            shape = CircleShape,
+                            color = Color.White
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.DeliveryDining,
+                                    contentDescription = null,
+                                    tint = CartRed,
+                                    modifier = Modifier.size(30.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.width(12.dp))
+
+                        Column {
+                            Text(
+                                if (orderPlaced)
+                                    "Order Confirmed! 🎉"
+                                else
+                                    "Fast Pizza Delivery",
+                                color = Color.White,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Text(
+                                "Estimated delivery: 15 minutes",
+                                color = CartPeach,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    "Your Ordered Pizzas",
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = CartRed
+                )
+
+                Spacer(Modifier.height(10.dp))
+
+                // ORDERED PIZZA LIST
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 12.dp)
+                ) {
+
+                    itemsIndexed(
+                        items,
+                        key = { _, item ->
+                            "${item.pizza.id}_${item.size}_${item.crust}_${item.toppings}"
+                        }
+                    ) { index, item ->
 
                         Card(
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(17.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color.White
+                            ),
+                            elevation = CardDefaults.cardElevation(3.dp)
                         ) {
 
                             Column(
-                                modifier = Modifier.padding(14.dp)
+                                modifier = Modifier.padding(12.dp)
                             ) {
-
-                                Text(
-                                    text = "${item.pizza.emoji} ${item.pizza.name}",
-                                    fontSize = 17.sp
-                                )
-
-                                Text("${item.size} • ${item.crust} crust")
-
-                                if (item.toppings.isNotEmpty()) {
-                                    Text(
-                                        "Toppings: ${item.toppings.joinToString()}"
-                                    )
-                                }
 
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
 
-                                    Text(
-                                        text = "\$${"%.2f".format(item.total)}",
+                                    // REAL PIZZA IMAGE
+                                    Box(
+                                        modifier = Modifier
+                                            .size(105.dp)
+                                            .clip(
+                                                RoundedCornerShape(13.dp)
+                                            )
+                                            .background(CartPeach),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+
+                                        if (item.pizza.imageUrl.isNotBlank()) {
+
+                                            AsyncImage(
+                                                model = item.pizza.imageUrl,
+                                                contentDescription = item.pizza.name,
+                                                modifier = Modifier.fillMaxSize(),
+                                                contentScale = ContentScale.Crop
+                                            )
+
+                                        } else {
+
+                                            Text(
+                                                item.pizza.emoji,
+                                                fontSize = 48.sp
+                                            )
+                                        }
+                                    }
+
+                                    Spacer(Modifier.width(12.dp))
+
+                                    Column(
                                         modifier = Modifier.weight(1f)
-                                    )
-
-                                    TextButton(
-                                        onClick = {
-                                            CartData.decrease(index)
-                                        }
                                     ) {
-                                        Text("−")
+
+                                        Text(
+                                            item.pizza.name,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = CartRed
+                                        )
+
+                                        Text(
+                                            "${item.size} • ${item.crust} Crust",
+                                            fontSize = 12.sp,
+                                            color = Color.Gray
+                                        )
+
+                                        if (item.toppings.isNotEmpty()) {
+                                            Text(
+                                                "Toppings: ${item.toppings.joinToString()}",
+                                                fontSize = 11.sp,
+                                                color = CartOrange
+                                            )
+                                        }
+
+                                        Spacer(Modifier.height(7.dp))
+
+                                        Text(
+                                            "$${"%.2f".format(item.total)}",
+                                            fontSize = 18.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = CartRed
+                                        )
                                     }
 
-                                    Text("${item.quantity}")
-
-                                    TextButton(
-                                        onClick = {
-                                            CartData.increase(index)
-                                        }
-                                    ) {
-                                        Text("+")
-                                    }
-
-                                    TextButton(
+                                    IconButton(
                                         onClick = {
                                             CartData.remove(index)
+                                            orderPlaced = false
                                         }
                                     ) {
-                                        Text("Remove")
+                                        Icon(
+                                            Icons.Default.Delete,
+                                            contentDescription = "Remove",
+                                            tint = Color.Red
+                                        )
+                                    }
+                                }
+
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(vertical = 10.dp),
+                                    color = CartPeach
+                                )
+
+                                // QUANTITY
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+
+                                    Text(
+                                        "Quantity",
+                                        color = Color.Gray,
+                                        fontSize = 13.sp
+                                    )
+
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+
+                                        IconButton(
+                                            onClick = {
+                                                CartData.decrease(index)
+                                                orderPlaced = false
+                                            }
+                                        ) {
+                                            Icon(
+                                                Icons.Default.RemoveCircleOutline,
+                                                contentDescription = "Decrease",
+                                                tint = CartRed
+                                            )
+                                        }
+
+                                        Text(
+                                            "${item.quantity}",
+                                            fontWeight = FontWeight.Bold,
+                                            color = CartRed
+                                        )
+
+                                        IconButton(
+                                            onClick = {
+                                                CartData.increase(index)
+                                                orderPlaced = false
+                                            }
+                                        ) {
+                                            Icon(
+                                                Icons.Default.AddCircle,
+                                                contentDescription = "Increase",
+                                                tint = CartRed
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -126,37 +367,133 @@ fun CartScreen(
                     }
                 }
 
-                HorizontalDivider()
+                // ADD MORE PIZZA
+                TextButton(
+                    onClick = {
+                        onNavigate("menu")
+                    }
+                ) {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = null,
+                        tint = CartRed
+                    )
 
-                SummaryRow(
-                    label = "Subtotal",
-                    amount = CartData.subtotal()
-                )
+                    Text(
+                        "Add More Pizza",
+                        color = CartRed
+                    )
+                }
 
-                SummaryRow(
-                    label = "Delivery Fee",
-                    amount = CartData.deliveryFee()
-                )
+                // ORDER SUMMARY
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(17.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color.White
+                    )
+                ) {
 
-                SummaryRow(
-                    label = "Total",
-                    amount = CartData.total(),
-                    bold = true
-                )
+                    Column(
+                        modifier = Modifier.padding(15.dp)
+                    ) {
+
+                        Text(
+                            "Order Summary",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = CartRed
+                        )
+
+                        Spacer(Modifier.height(12.dp))
+
+                        SummaryRow(
+                            "Subtotal",
+                            CartData.subtotal()
+                        )
+
+                        SummaryRow(
+                            "Delivery Fee",
+                            CartData.deliveryFee()
+                        )
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 10.dp),
+                            color = CartPeach
+                        )
+
+                        SummaryRow(
+                            "Total",
+                            CartData.total(),
+                            bold = true
+                        )
+                    }
+                }
 
                 Spacer(Modifier.height(12.dp))
 
+                // DELIVERY MESSAGE
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(13.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = CartPeach
+                    )
+                ) {
+
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+
+                        Text("🛵", fontSize = 28.sp)
+
+                        Spacer(Modifier.width(10.dp))
+
+                        Column {
+                            Text(
+                                "Your pizza will arrive soon!",
+                                fontWeight = FontWeight.Bold,
+                                color = CartRed,
+                                fontSize = 13.sp
+                            )
+
+                            Text(
+                                "Please wait approximately 15 minutes.",
+                                fontSize = 11.sp,
+                                color = Color.DarkGray
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                // PLACE ORDER
                 CustomButton(
-                    text = "Place Order",
+                    text = if (orderPlaced) {
+                        "Order Confirmed ✓"
+                    } else {
+                        "Place Order • $${"%.2f".format(CartData.total())}"
+                    },
                     onClick = {
-                        OrderData.placeOrder()
+                        if (!orderPlaced && CartData.items.isNotEmpty()) {
+                            OrderData.placeOrder()
+                            orderPlaced = true
+                        }
                     }
                 )
 
-                Text(
-                    text = "Demo only: orders are saved during this app session.",
-                    fontSize = 11.sp
-                )
+                if (orderPlaced) {
+                    Text(
+                        "🎉 Thank you! Your order has been submitted. Estimated delivery is 15 minutes.",
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        color = CartRed,
+                        fontSize = 12.sp
+                    )
+                }
+
+                Spacer(Modifier.height(12.dp))
             }
         }
     }
@@ -168,22 +505,26 @@ private fun SummaryRow(
     amount: Double,
     bold: Boolean = false
 ) {
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 5.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
 
         Text(
-            text = label,
-            fontSize = if (bold) 18.sp else 14.sp
+            label,
+            fontSize = if (bold) 17.sp else 14.sp,
+            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+            color = if (bold) CartRed else Color.DarkGray
         )
 
         Text(
-            text = "\$${"%.2f".format(amount)}",
-            fontSize = if (bold) 18.sp else 14.sp,
-            color = DarkRed
+            "$${"%.2f".format(amount)}",
+            fontSize = if (bold) 19.sp else 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = CartRed
         )
     }
 }

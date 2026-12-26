@@ -8,9 +8,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+import coil.compose.AsyncImage
 
 import com.example.crispie_pizza_moblie.models.Pizza
 import com.example.crispie_pizza_moblie.ui.theme.SoftPeach
@@ -23,9 +27,7 @@ fun PizzaCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                onClick()
-            },
+            .clickable { onClick() },
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = SoftPeach
@@ -37,10 +39,22 @@ fun PizzaCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
 
-            Text(
-                text = pizza.emoji,
-                fontSize = 42.sp
-            )
+            // Real pizza image from ImgBB
+            if (pizza.imageUrl.isNotBlank()) {
+                AsyncImage(
+                    model = pizza.imageUrl,
+                    contentDescription = pizza.name,
+                    modifier = Modifier
+                        .size(90.dp)
+                        .clip(RoundedCornerShape(12.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Text(
+                    text = pizza.emoji,
+                    fontSize = 42.sp
+                )
+            }
 
             Spacer(modifier = Modifier.width(14.dp))
 
@@ -61,7 +75,7 @@ fun PizzaCard(
                 )
 
                 Text(
-                    text = "\$${"%.2f".format(pizza.price)}",
+                    text = "$${"%.2f".format(pizza.price)}",
                     fontSize = 15.sp,
                     color = Color(0xFF8F1018)
                 )

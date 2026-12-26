@@ -7,5 +7,7 @@ data class Pizza(
     val description: String,
     val price: Double,
     val category: String,
-    val emoji: String
+    val imageUrl: String = "",
+    val available: Boolean = true,
+    val emoji: String = "🍕"
 )

@@ -10,8 +10,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 
 import com.example.crispie_pizza_moblie.data.PizzaData
+
 import com.example.crispie_pizza_moblie.screens.LoginScreen
-import com.example.crispie_pizza_moblie.screens.RegisterScreen
+import com.example.crispie_pizza_moblie.screens.CrisPieRegisterScreen
 import com.example.crispie_pizza_moblie.screens.HomeScreen
 import com.example.crispie_pizza_moblie.screens.MenuScreen
 import com.example.crispie_pizza_moblie.screens.CustomizeScreen
@@ -36,6 +37,7 @@ fun AppNavigation() {
                         popUpTo("login") {
                             inclusive = true
                         }
+                        launchSingleTop = true
                     }
                 },
                 onRegisterClick = {
@@ -46,12 +48,17 @@ fun AppNavigation() {
 
         // REGISTER SCREEN
         composable("register") {
-            RegisterScreen(
-                onRegister = { name, email ->
-                    navController.navigate("login") {
-                        popUpTo("register") {
+            CrisPieRegisterScreen(
+                onRegister = { email, password ->
+
+                    // Registration navigation
+                    // Firebase Authentication can be connected here.
+
+                    navController.navigate("home") {
+                        popUpTo("login") {
                             inclusive = true
                         }
+                        launchSingleTop = true
                     }
                 },
                 onLoginClick = {
@@ -139,6 +146,7 @@ fun AppNavigation() {
                         popUpTo("home") {
                             inclusive = true
                         }
+                        launchSingleTop = true
                     }
                 },
                 onNavigate = { route ->
