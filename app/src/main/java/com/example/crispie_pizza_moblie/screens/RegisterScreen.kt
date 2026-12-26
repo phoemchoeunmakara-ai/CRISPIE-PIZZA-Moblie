@@ -26,11 +26,12 @@ private val RegisterCream = Color(0xFFFFF5E6)
 
 @Composable
 fun CrisPieRegisterScreen(
-    onRegister: (String, String) -> Unit,
+    onRegister: (String, String, String, String) -> Unit,
     onLoginClick: () -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
 
@@ -47,6 +48,7 @@ fun CrisPieRegisterScreen(
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+
         Spacer(Modifier.height(35.dp))
 
         Surface(
@@ -101,6 +103,7 @@ fun CrisPieRegisterScreen(
 
         Spacer(Modifier.height(22.dp))
 
+        // FULL NAME
         OutlinedTextField(
             value = name,
             onValueChange = {
@@ -122,6 +125,7 @@ fun CrisPieRegisterScreen(
 
         Spacer(Modifier.height(13.dp))
 
+        // EMAIL
         OutlinedTextField(
             value = email,
             onValueChange = {
@@ -146,6 +150,35 @@ fun CrisPieRegisterScreen(
 
         Spacer(Modifier.height(13.dp))
 
+        // PHONE NUMBER
+        OutlinedTextField(
+            value = phone,
+            onValueChange = {
+                phone = it.filter { char ->
+                    char.isDigit() || char == '+'
+                }
+                error = ""
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Phone Number") },
+            leadingIcon = {
+                Icon(Icons.Default.Phone, null)
+            },
+            placeholder = { Text("0123456789") },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Phone
+            ),
+            singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = DarkRed,
+                focusedLabelColor = DarkRed
+            )
+        )
+
+        Spacer(Modifier.height(13.dp))
+
+        // PASSWORD
         OutlinedTextField(
             value = password,
             onValueChange = {
@@ -189,6 +222,7 @@ fun CrisPieRegisterScreen(
 
         Spacer(Modifier.height(13.dp))
 
+        // CONFIRM PASSWORD
         OutlinedTextField(
             value = confirmPassword,
             onValueChange = {
@@ -230,6 +264,7 @@ fun CrisPieRegisterScreen(
             )
         )
 
+        // ERROR MESSAGE
         if (error.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
 
@@ -243,11 +278,13 @@ fun CrisPieRegisterScreen(
 
         Spacer(Modifier.height(22.dp))
 
+        // CREATE ACCOUNT BUTTON
         Button(
             onClick = {
                 when {
                     name.isBlank() ||
                             email.isBlank() ||
+                            phone.isBlank() ||
                             password.isBlank() ||
                             confirmPassword.isBlank() -> {
                         error = "Please fill in all fields."
@@ -257,6 +294,14 @@ fun CrisPieRegisterScreen(
                         .matcher(email.trim())
                         .matches() -> {
                         error = "Please enter a valid email."
+                    }
+
+                    phone.count { it.isDigit() } < 8 -> {
+                        error = "Please enter a valid phone number."
+                    }
+
+                    phone.count { it.isDigit() } > 15 -> {
+                        error = "Phone number is too long."
                     }
 
                     password.length < 6 -> {
@@ -269,7 +314,14 @@ fun CrisPieRegisterScreen(
 
                     else -> {
                         error = ""
-                        onRegister(email.trim(), password)
+
+                        // SEND NAME + EMAIL + PHONE + PASSWORD
+                        onRegister(
+                            name.trim(),
+                            email.trim(),
+                            phone.trim(),
+                            password
+                        )
                     }
                 }
             },

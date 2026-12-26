@@ -8,11 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.LocalPizza
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,15 +24,16 @@ import com.example.crispie_pizza_moblie.ui.theme.DarkRed
 import com.example.crispie_pizza_moblie.ui.theme.OrangeRed
 
 private val LoginCream = Color(0xFFFFF5E6)
-private val LoginText = Color(0xFF34251F)
 
 @Composable
 fun LoginScreen(
-    onLogin: () -> Unit,
+    onLogin: (String, String) -> Unit,
     onRegisterClick: () -> Unit
 ) {
+
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+
     var error by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
 
@@ -182,6 +179,7 @@ fun LoginScreen(
 
         Spacer(Modifier.height(12.dp))
 
+        // ERROR MESSAGE
         if (error.isNotEmpty()) {
             Text(
                 text = error,
@@ -196,14 +194,25 @@ fun LoginScreen(
         // LOGIN BUTTON
         Button(
             onClick = {
-                if (email.isBlank() || password.isBlank()) {
-                    error = "Please enter your email and password."
-                } else if (!android.util.Patterns.EMAIL_ADDRESS
-                        .matcher(email.trim()).matches()) {
-                    error = "Please enter a valid email address."
-                } else {
-                    error = ""
-                    onLogin()
+                when {
+                    email.isBlank() || password.isBlank() -> {
+                        error = "Please enter your email and password."
+                    }
+
+                    !android.util.Patterns.EMAIL_ADDRESS
+                        .matcher(email.trim()).matches() -> {
+                        error = "Please enter a valid email address."
+                    }
+
+                    else -> {
+                        error = ""
+
+                        // SEND EMAIL AND PASSWORD TO FIREBASE
+                        onLogin(
+                            email.trim(),
+                            password
+                        )
+                    }
                 }
             },
             modifier = Modifier
@@ -246,7 +255,7 @@ fun LoginScreen(
         Spacer(Modifier.height(30.dp))
 
         Text(
-            text = "♥  Made with love for pizza lovers",
+            text = "♥ Made with love for pizza lovers",
             color = Color.Gray,
             fontSize = 12.sp
         )

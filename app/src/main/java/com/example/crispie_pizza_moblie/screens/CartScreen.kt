@@ -2,7 +2,6 @@
 package com.example.crispie_pizza_moblie.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -26,7 +25,6 @@ import com.example.crispie_pizza_moblie.components.AppScaffold
 import com.example.crispie_pizza_moblie.components.CustomButton
 import com.example.crispie_pizza_moblie.data.CartData
 import com.example.crispie_pizza_moblie.data.OrderData
-import com.example.crispie_pizza_moblie.ui.theme.*
 
 private val CartCream = Color(0xFFFFF5E6)
 private val CartRed = Color(0xFF850D1C)
@@ -39,9 +37,10 @@ fun CartScreen(
     onNavigate: (String) -> Unit
 ) {
 
-    var orderPlaced by remember {
-        mutableStateOf(false)
-    }
+    var orderPlaced by remember { mutableStateOf(false) }
+    var isPlacingOrder by remember { mutableStateOf(false) }
+    var orderError by remember { mutableStateOf("") }
+    var confirmedOrderNumber by remember { mutableStateOf("") }
 
     val items = CartData.items
 
@@ -90,7 +89,78 @@ fun CartScreen(
                 }
             }
 
-            if (items.isEmpty()) {
+            // ORDER SUCCESS
+            if (orderPlaced && items.isEmpty()) {
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+
+                    Text("🎉", fontSize = 85.sp)
+
+                    Spacer(Modifier.height(16.dp))
+
+                    Text(
+                        "Order Confirmed!",
+                        fontSize = 25.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = CartRed
+                    )
+
+                    Spacer(Modifier.height(10.dp))
+
+                    Text(
+                        "Thank you for ordering with CrisPie Pizza!",
+                        fontSize = 14.sp,
+                        color = Color.DarkGray
+                    )
+
+                    Spacer(Modifier.height(12.dp))
+
+                    if (confirmedOrderNumber.isNotBlank()) {
+                        Text(
+                            "Order #$confirmedOrderNumber",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = CartOrange
+                        )
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Text(
+                        "Your order has been saved successfully.",
+                        fontSize = 13.sp,
+                        color = Color.Gray
+                    )
+
+                    Text(
+                        "Estimated delivery: 15 minutes",
+                        fontSize = 13.sp,
+                        color = Color.Gray
+                    )
+
+                    Spacer(Modifier.height(25.dp))
+
+                    Button(
+                        onClick = {
+                            orderPlaced = false
+                            confirmedOrderNumber = ""
+                            onNavigate("menu")
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CartRed
+                        )
+                    ) {
+                        Text("Continue Shopping")
+                    }
+                }
+
+            } else if (items.isEmpty()) {
 
                 // EMPTY CART
                 Column(
@@ -117,6 +187,8 @@ fun CartScreen(
                         color = Color.Gray,
                         fontSize = 13.sp
                     )
+
+                    Spacer(Modifier.height(12.dp))
 
                     Button(
                         onClick = {
@@ -153,9 +225,7 @@ fun CartScreen(
                             shape = CircleShape,
                             color = Color.White
                         ) {
-                            Box(
-                                contentAlignment = Alignment.Center
-                            ) {
+                            Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.Default.DeliveryDining,
                                     contentDescription = null,
@@ -169,10 +239,7 @@ fun CartScreen(
 
                         Column {
                             Text(
-                                if (orderPlaced)
-                                    "Order Confirmed! 🎉"
-                                else
-                                    "Fast Pizza Delivery",
+                                "Fast Pizza Delivery",
                                 color = Color.White,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold
@@ -196,7 +263,7 @@ fun CartScreen(
 
                 Spacer(Modifier.height(10.dp))
 
-                // ORDERED PIZZA LIST
+                // PIZZA LIST
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -204,7 +271,7 @@ fun CartScreen(
                 ) {
 
                     itemsIndexed(
-                        items,
+                        items = items,
                         key = { _, item ->
                             "${item.pizza.id}_${item.size}_${item.crust}_${item.toppings}"
                         }
@@ -227,13 +294,11 @@ fun CartScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
 
-                                    // REAL PIZZA IMAGE
+                                    // PIZZA IMAGE
                                     Box(
                                         modifier = Modifier
                                             .size(105.dp)
-                                            .clip(
-                                                RoundedCornerShape(13.dp)
-                                            )
+                                            .clip(RoundedCornerShape(13.dp))
                                             .background(CartPeach),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -297,6 +362,7 @@ fun CartScreen(
                                         onClick = {
                                             CartData.remove(index)
                                             orderPlaced = false
+                                            orderError = ""
                                         }
                                     ) {
                                         Icon(
@@ -332,7 +398,7 @@ fun CartScreen(
                                         IconButton(
                                             onClick = {
                                                 CartData.decrease(index)
-                                                orderPlaced = false
+                                                orderError = ""
                                             }
                                         ) {
                                             Icon(
@@ -351,7 +417,7 @@ fun CartScreen(
                                         IconButton(
                                             onClick = {
                                                 CartData.increase(index)
-                                                orderPlaced = false
+                                                orderError = ""
                                             }
                                         ) {
                                             Icon(
@@ -407,15 +473,9 @@ fun CartScreen(
 
                         Spacer(Modifier.height(12.dp))
 
-                        SummaryRow(
-                            "Subtotal",
-                            CartData.subtotal()
-                        )
+                        SummaryRow("Subtotal", CartData.subtotal())
 
-                        SummaryRow(
-                            "Delivery Fee",
-                            CartData.deliveryFee()
-                        )
+                        SummaryRow("Delivery Fee", CartData.deliveryFee())
 
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 10.dp),
@@ -469,28 +529,65 @@ fun CartScreen(
 
                 Spacer(Modifier.height(12.dp))
 
-                // PLACE ORDER
+                // ERROR MESSAGE
+                if (orderError.isNotBlank()) {
+                    Text(
+                        text = orderError,
+                        color = Color.Red,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(vertical = 6.dp)
+                    )
+                }
+
+                // PLACE ORDER BUTTON
                 CustomButton(
-                    text = if (orderPlaced) {
-                        "Order Confirmed ✓"
-                    } else {
-                        "Place Order • $${"%.2f".format(CartData.total())}"
+                    text = when {
+                        isPlacingOrder -> "Submitting Order..."
+                        else -> "Place Order • $${"%.2f".format(CartData.total())}"
                     },
                     onClick = {
-                        if (!orderPlaced && CartData.items.isNotEmpty()) {
-                            OrderData.placeOrder()
-                            orderPlaced = true
+                        if (!isPlacingOrder && CartData.items.isNotEmpty()) {
+
+                            isPlacingOrder = true
+                            orderError = ""
+
+                            OrderData.placeOrder(
+                                onSuccess = { order ->
+                                    isPlacingOrder = false
+                                    orderPlaced = true
+                                    confirmedOrderNumber = order.orderNumber
+                                },
+                                onError = { error ->
+                                    isPlacingOrder = false
+                                    orderError = error
+                                }
+                            )
                         }
                     }
                 )
 
-                if (orderPlaced) {
-                    Text(
-                        "🎉 Thank you! Your order has been submitted. Estimated delivery is 15 minutes.",
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        color = CartRed,
-                        fontSize = 12.sp
-                    )
+                if (isPlacingOrder) {
+                    Spacer(Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = CartRed,
+                            strokeWidth = 2.dp
+                        )
+
+                        Spacer(Modifier.width(10.dp))
+
+                        Text(
+                            "Saving your order...",
+                            color = CartRed,
+                            fontSize = 12.sp
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(12.dp))
