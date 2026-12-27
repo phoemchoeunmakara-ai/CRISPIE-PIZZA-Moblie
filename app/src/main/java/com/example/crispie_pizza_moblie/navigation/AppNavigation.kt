@@ -21,6 +21,7 @@ import com.example.crispie_pizza_moblie.screens.CustomizeScreen
 import com.example.crispie_pizza_moblie.screens.CartScreen
 import com.example.crispie_pizza_moblie.screens.ProfileScreen
 import com.example.crispie_pizza_moblie.screens.AdminDashboardScreen
+import com.example.crispie_pizza_moblie.screens.MyOrdersScreen
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -70,8 +71,7 @@ fun AppNavigation() {
 
                                     if (document.exists()) {
 
-                                        val role =
-                                            document.getString("role")
+                                        val role = document.getString("role")
 
                                         val destination = when (role) {
                                             "admin" -> "admin"
@@ -357,6 +357,16 @@ fun AppNavigation() {
 
                 onNavigate = { route ->
                     navController.navigate(route)
+                }
+            )
+        }
+
+        // CUSTOMER ORDER HISTORY
+        composable("orders") {
+
+            MyOrdersScreen(
+                onBack = {
+                    navController.popBackStack()
                 }
             )
         }

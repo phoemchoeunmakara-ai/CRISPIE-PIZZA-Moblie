@@ -3,20 +3,25 @@ package com.example.crispie_pizza_moblie.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.crispie_pizza_moblie.ui.theme.DarkRed
 import com.example.crispie_pizza_moblie.ui.theme.OrangeRed
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 
 private val ProfileCream = Color(0xFFFFF8F0)
 private val ProfileGray = Color(0xFF777777)
@@ -26,13 +31,74 @@ fun ProfileScreen(
     onLogout: () -> Unit,
     onNavigate: (String) -> Unit
 ) {
+    val auth = FirebaseAuth.getInstance()
+    val db = FirebaseFirestore.getInstance()
+
+    val currentUser = auth.currentUser
+    val uid = currentUser?.uid
+
+    var fullName by remember { mutableStateOf("Loading...") }
+    var email by remember { mutableStateOf("Loading...") }
+    var loading by remember { mutableStateOf(true) }
+    var profileError by remember { mutableStateOf("") }
+
+    // Load current user's information from Firebase
+    LaunchedEffect(uid) {
+
+        if (currentUser == null) {
+            fullName = "Not logged in"
+            email = "Not connected"
+            loading = false
+            return@LaunchedEffect
+        }
+
+        email = currentUser.email ?: "Not connected"
+
+        db.collection("users")
+            .document(currentUser.uid)
+            .get()
+            .addOnSuccessListener { document ->
+
+                if (document.exists()) {
+
+                    fullName =
+                        document.getString("name")
+                            ?: document.getString("fullName")
+                                    ?: document.getString("username")
+                                    ?: document.getString("displayName")
+                                    ?: currentUser.displayName
+                                    ?: "Pizza Lover"
+
+                    if (email == "Not connected") {
+                        email = document.getString("email")
+                            ?: "Not connected"
+                    }
+
+                } else {
+                    fullName = currentUser.displayName ?: "Pizza Lover"
+                    profileError = "Profile document not found."
+                }
+
+                loading = false
+            }
+            .addOnFailureListener { exception ->
+
+                fullName = currentUser.displayName ?: "Pizza Lover"
+
+                profileError = exception.localizedMessage
+                    ?: "Could not load profile."
+
+                loading = false
+            }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(ProfileCream)
     ) {
 
-        // TOP HEADER
+        // HEADER
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -45,6 +111,7 @@ fun ProfileScreen(
                 )
                 .padding(24.dp)
         ) {
+
             Text(
                 "MY PROFILE",
                 color = Color.White,
@@ -57,6 +124,7 @@ fun ProfileScreen(
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
+
                 Surface(
                     modifier = Modifier.size(76.dp),
                     shape = CircleShape,
@@ -74,11 +142,18 @@ fun ProfileScreen(
 
                 Spacer(Modifier.width(16.dp))
 
-                Column {
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+
                     Text(
-                        "Welcome, Pizza Lover!",
+                        text = if (loading) {
+                            "Welcome!"
+                        } else {
+                            "Welcome, $fullName!"
+                        },
                         color = Color.White,
-                        fontSize = 19.sp,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     )
 
@@ -87,7 +162,7 @@ fun ProfileScreen(
                     Text(
                         "Your CRISPIE PIZZA account",
                         color = Color.White.copy(alpha = 0.8f),
-                        fontSize = 13.sp
+                        fontSize = 12.sp
                     )
                 }
             }
@@ -95,9 +170,12 @@ fun ProfileScreen(
             Spacer(Modifier.height(20.dp))
         }
 
+        // PROFILE CONTENT
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
         ) {
 
@@ -113,10 +191,11 @@ fun ProfileScreen(
             Spacer(Modifier.height(12.dp))
 
             ProfileCard {
+
                 ProfileItem(
                     icon = Icons.Default.Person,
                     title = "Full Name",
-                    subtitle = "Pizza Lover"
+                    subtitle = fullName
                 )
 
                 HorizontalDivider(color = Color(0xFFEEEEEE))
@@ -124,7 +203,17 @@ fun ProfileScreen(
                 ProfileItem(
                     icon = Icons.Default.Email,
                     title = "Email Address",
-                    subtitle = "Not connected"
+                    subtitle = email
+                )
+            }
+
+            if (profileError.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+
+                Text(
+                    profileError,
+                    color = Color.Red,
+                    fontSize = 12.sp
                 )
             }
 
@@ -140,17 +229,20 @@ fun ProfileScreen(
             Spacer(Modifier.height(12.dp))
 
             ProfileCard {
+
+                // MY ORDERS
                 ProfileAction(
                     icon = Icons.Default.ShoppingBag,
                     title = "My Orders",
                     subtitle = "View your order history",
                     onClick = {
-                        // Connect to order history screen later
+                        onNavigate("orders")
                     }
                 )
 
                 HorizontalDivider(color = Color(0xFFEEEEEE))
 
+                // MY CART
                 ProfileAction(
                     icon = Icons.Default.ShoppingCart,
                     title = "My Cart",
@@ -162,6 +254,7 @@ fun ProfileScreen(
 
                 HorizontalDivider(color = Color(0xFFEEEEEE))
 
+                // EXPLORE MENU
                 ProfileAction(
                     icon = Icons.Default.Restaurant,
                     title = "Explore Menu",
@@ -174,9 +267,11 @@ fun ProfileScreen(
 
             Spacer(Modifier.height(24.dp))
 
-            // LOGOUT BUTTON
+            // LOGOUT
             OutlinedButton(
-                onClick = onLogout,
+                onClick = {
+                    onLogout()
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
@@ -185,6 +280,7 @@ fun ProfileScreen(
                     contentColor = DarkRed
                 )
             ) {
+
                 Icon(
                     Icons.Default.Logout,
                     contentDescription = null
@@ -204,10 +300,12 @@ fun ProfileScreen(
             Text(
                 "CRISPIE PIZZA • Version 1.0",
                 modifier = Modifier.fillMaxWidth(),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                textAlign = TextAlign.Center,
                 color = ProfileGray,
                 fontSize = 12.sp
             )
+
+            Spacer(Modifier.height(25.dp))
         }
     }
 }
@@ -245,6 +343,7 @@ private fun ProfileItem(
             .padding(vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+
         Icon(
             icon,
             contentDescription = null,
@@ -282,12 +381,14 @@ private fun ProfileAction(
         onClick = onClick,
         color = Color.Transparent
     ) {
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 15.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+
             Icon(
                 icon,
                 contentDescription = null,
@@ -297,7 +398,10 @@ private fun ProfileAction(
 
             Spacer(Modifier.width(15.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+
                 Text(
                     title,
                     fontSize = 15.sp,
