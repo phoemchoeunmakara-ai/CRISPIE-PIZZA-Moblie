@@ -20,7 +20,6 @@ import com.example.crispie_pizza_moblie.screens.MenuScreen
 import com.example.crispie_pizza_moblie.screens.CustomizeScreen
 import com.example.crispie_pizza_moblie.screens.CartScreen
 import com.example.crispie_pizza_moblie.screens.ProfileScreen
-import com.example.crispie_pizza_moblie.screens.AdminDashboardScreen
 import com.example.crispie_pizza_moblie.screens.MyOrdersScreen
 
 import com.google.firebase.auth.FirebaseAuth
@@ -73,9 +72,9 @@ fun AppNavigation() {
 
                                         val role = document.getString("role")
 
+                                        // BOTH ADMIN AND CUSTOMER GO TO HOME
                                         val destination = when (role) {
-                                            "admin" -> "admin"
-                                            "user" -> "home"
+                                            "admin", "user" -> "home"
                                             else -> null
                                         }
 
@@ -220,10 +219,11 @@ fun AppNavigation() {
             )
         }
 
-        // CUSTOMER HOME
+        // SHARED HOME SCREEN: ADMIN AND CUSTOMER
         composable("home") {
 
             HomeScreen(
+
                 onMenu = {
                     navController.navigate("menu")
                 },
@@ -238,45 +238,11 @@ fun AppNavigation() {
             )
         }
 
-        // ADMIN DASHBOARD
-        composable("admin") {
-
-            AdminDashboardScreen(
-
-                onManageOrders = {
-                    Toast.makeText(
-                        context,
-                        "Order management coming next!",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                },
-
-                onManageMenu = {
-                    Toast.makeText(
-                        context,
-                        "Menu management coming next!",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                },
-
-                onLogout = {
-
-                    auth.signOut()
-
-                    navController.navigate("login") {
-                        popUpTo("admin") {
-                            inclusive = true
-                        }
-                        launchSingleTop = true
-                    }
-                }
-            )
-        }
-
-        // MENU SCREEN
+        // SHARED MENU SCREEN: ADMIN AND CUSTOMER
         composable("menu") {
 
             MenuScreen(
+
                 onPizzaClick = { pizzaId ->
                     navController.navigate("customize/$pizzaId")
                 },
@@ -328,6 +294,7 @@ fun AppNavigation() {
         composable("cart") {
 
             CartScreen(
+
                 onBack = {
                     navController.popBackStack()
                 },

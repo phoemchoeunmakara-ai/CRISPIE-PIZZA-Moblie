@@ -29,12 +29,7 @@ object PizzaData {
                     return@addSnapshotListener
                 }
 
-                if (snapshot == null) {
-                    Log.e(TAG, "Snapshot is null")
-                    return@addSnapshotListener
-                }
-
-                Log.d(TAG, "Firestore documents: ${snapshot.documents.size}")
+                if (snapshot == null) return@addSnapshotListener
 
                 val loadedPizzas = snapshot.documents.mapNotNull { document ->
 
@@ -42,10 +37,7 @@ object PizzaData {
                     val name = document.getString("name")
 
                     if (id == null || name.isNullOrBlank()) {
-                        Log.e(
-                            TAG,
-                            "Skipped document: ${document.id}, id=$id, name=$name"
-                        )
+                        Log.e(TAG, "Invalid pizza document: ${document.id}")
                         return@mapNotNull null
                     }
 
@@ -64,6 +56,127 @@ object PizzaData {
                 pizzas.addAll(loadedPizzas)
 
                 Log.d(TAG, "Valid pizzas loaded: ${pizzas.size}")
+            }
+    }
+
+    // ADD PIZZA
+    fun addPizza(
+        name: String,
+        description: String,
+        price: Double,
+        category: String,
+        imageUrl: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        if (name.isBlank() || price <= 0.0) {
+            onError("Enter a pizza name and a valid price.")
+            return
+        }
+
+        db.collection(COLLECTION_NAME)
+            .get()
+            .addOnSuccessListener { snapshot ->
+
+                val nextId = (snapshot.documents
+                    .mapNotNull { (it.get("id") as? Number)?.toInt() }
+                    .maxOrNull() ?: 0) + 1
+
+                val pizzaData = hashMapOf(
+                    "id" to nextId,
+                    "name" to name.trim(),
+                    "description" to description.trim(),
+                    "price" to price,
+                    "category" to category,
+                    "imageUrl" to imageUrl.trim(),
+                    "available" to true
+                )
+
+                db.collection(COLLECTION_NAME)
+                    .document(nextId.toString())
+                    .set(pizzaData)
+                    .addOnSuccessListener { onSuccess() }
+                    .addOnFailureListener {
+                        onError(it.localizedMessage ?: "Could not add pizza.")
+                    }
+            }
+            .addOnFailureListener {
+                onError(it.localizedMessage ?: "Could not create pizza.")
+            }
+    }
+
+    // EDIT PIZZA
+    fun updatePizza(
+        pizza: Pizza,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        db.collection(COLLECTION_NAME)
+            .whereEqualTo("id", pizza.id)
+            .get()
+            .addOnSuccessListener { snapshot ->
+
+                if (snapshot.isEmpty) {
+                    onError("Pizza not found.")
+                    return@addOnSuccessListener
+                }
+
+                val updates = mapOf(
+                    "name" to pizza.name,
+                    "description" to pizza.description,
+                    "price" to pizza.price,
+                    "category" to pizza.category,
+                    "imageUrl" to pizza.imageUrl,
+                    "available" to pizza.available
+                )
+
+                val batch = db.batch()
+
+                snapshot.documents.forEach { document ->
+                    batch.update(document.reference, updates)
+                }
+
+                batch.commit()
+                    .addOnSuccessListener { onSuccess() }
+                    .addOnFailureListener {
+                        onError(it.localizedMessage ?: "Could not update pizza.")
+                    }
+            }
+            .addOnFailureListener {
+                onError(it.localizedMessage ?: "Could not find pizza.")
+            }
+    }
+
+    // DELETE PIZZA
+    fun deletePizza(
+        pizzaId: Int,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        db.collection(COLLECTION_NAME)
+            .whereEqualTo("id", pizzaId)
+            .get()
+            .addOnSuccessListener { snapshot ->
+
+                if (snapshot.isEmpty) {
+                    onError("Pizza not found.")
+                    return@addOnSuccessListener
+                }
+
+                val batch = db.batch()
+
+                snapshot.documents.forEach { document ->
+                    batch.delete(document.reference)
+                }
+
+                batch.commit()
+                    .addOnSuccessListener { onSuccess() }
+                    .addOnFailureListener {
+                        onError(it.localizedMessage ?: "Could not delete pizza.")
+                    }
+            }
+            .addOnFailureListener {
+                onError(it.localizedMessage ?: "Could not find pizza.")
             }
     }
 }
