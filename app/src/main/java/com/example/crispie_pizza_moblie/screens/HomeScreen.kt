@@ -42,8 +42,6 @@ import coil.compose.AsyncImage
 import com.example.crispie_pizza_moblie.R
 import com.example.crispie_pizza_moblie.components.AppScaffold
 import com.example.crispie_pizza_moblie.data.PizzaData
-import com.example.crispie_pizza_moblie.data.CartData
-import com.example.crispie_pizza_moblie.models.CartItem
 import com.example.crispie_pizza_moblie.ui.theme.*
 
 // BRAND FONT
@@ -70,54 +68,21 @@ fun HomeScreen(
         mutableIntStateOf(0)
     }
 
-    var selectedSize by remember {
-        mutableStateOf("Medium")
-    }
-
-    var selectedCrust by remember {
-        mutableStateOf("Regular")
-    }
-
-    var selectedToppings by remember {
-        mutableStateOf(setOf<String>())
-    }
-
     // FILTER PIZZAS
     val pizzas = PizzaData.pizzas.filter { pizza ->
         selectedCategory == "All" ||
-                pizza.category.equals(selectedCategory, ignoreCase = true)
+                pizza.category.equals(
+                    selectedCategory,
+                    ignoreCase = true
+                )
     }
 
     // RESET WHEN CATEGORY CHANGES
     LaunchedEffect(selectedCategory) {
         selectedIndex = 0
-        selectedSize = "Medium"
-        selectedCrust = "Regular"
-        selectedToppings = emptySet()
     }
 
     val selectedPizza = pizzas.getOrNull(selectedIndex)
-
-    // PRICE CALCULATION
-    val sizeExtra = when (selectedSize) {
-        "Small" -> -2.0
-        "Large" -> 2.0
-        else -> 0.0
-    }
-
-    val crustExtra = when (selectedCrust) {
-        "Stuffed" -> 2.50
-        else -> 0.0
-    }
-
-    val toppingExtra = selectedToppings.size * 1.0
-
-    val totalPrice = (
-            (selectedPizza?.price ?: 0.0) +
-                    sizeExtra +
-                    crustExtra +
-                    toppingExtra
-            ).coerceAtLeast(0.0)
 
     AppScaffold(
         selectedRoute = "home",
@@ -136,81 +101,67 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             // =================================
-            // NEW RED HEADER WITH CRISPIE LOGO
+            // HEADER - LOGO WITHOUT RED BOX
             // =================================
 
-            Surface(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(85.dp),
-                shape = RoundedCornerShape(20.dp),
-                color = DarkRed,
-                shadowElevation = 5.dp
+                    .height(75.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
 
                 Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 15.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
 
-                    // LOGO AND BRAND NAME
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Image(
+                        painter = painterResource(
+                            id = R.drawable.crispie_logo
+                        ),
+                        contentDescription = "CrisPie Pizza Logo",
+                        modifier = Modifier.size(58.dp),
+                        contentScale = ContentScale.Fit
+                    )
 
-                        Image(
-                            painter = painterResource(
-                                id = R.drawable.crispie_logo
-                            ),
-                            contentDescription = "CrisPie Pizza Logo",
-                            modifier = Modifier
-                                .size(57.dp)
-                                .clip(CircleShape),
-                            contentScale = ContentScale.Fit
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    Column {
+
+                        Text(
+                            text = "CRISPIE PIZZA",
+                            fontFamily = ShrikhandFont,
+                            fontSize = 21.sp,
+                            color = DarkRed
                         )
 
-                        Spacer(modifier = Modifier.width(10.dp))
-
-                        Column {
-
-                            Text(
-                                text = "CRISPIE PIZZA",
-                                fontFamily = ShrikhandFont,
-                                fontSize = 20.sp,
-                                color = White
-                            )
-
-                            Text(
-                                text = "GOOD PIZZA. GOOD MOOD.",
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Medium,
-                                letterSpacing = 1.sp,
-                                color = SoftPeach
-                            )
-                        }
-                    }
-
-                    // SHOPPING CART
-                    IconButton(
-                        onClick = {
-                            onNavigate("cart")
-                        }
-                    ) {
-
-                        Icon(
-                            imageVector = Icons.Default.ShoppingBag,
-                            contentDescription = "Shopping Cart",
-                            tint = White,
-                            modifier = Modifier.size(27.dp)
+                        Text(
+                            text = "GOOD PIZZA. GOOD MOOD.",
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 1.sp,
+                            color = TextDark
                         )
                     }
                 }
+
+                IconButton(
+                    onClick = {
+                        onNavigate("cart")
+                    }
+                ) {
+
+                    Icon(
+                        imageVector = Icons.Default.ShoppingBag,
+                        contentDescription = "Shopping Cart",
+                        tint = DarkRed,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(23.dp))
+            Spacer(modifier = Modifier.height(19.dp))
 
             // =================================
             // GREETING
@@ -218,8 +169,8 @@ fun HomeScreen(
 
             Text(
                 text = "Hello, Pizza Lover!",
-                fontSize = 23.sp,
-                fontWeight = FontWeight.Bold,
+                fontFamily = ShrikhandFont,
+                fontSize = 24.sp,
                 color = DarkRed
             )
 
@@ -227,7 +178,8 @@ fun HomeScreen(
 
             Text(
                 text = "What would you like to eat today?",
-                fontSize = 14.sp,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
                 color = TextDark
             )
 
@@ -240,41 +192,39 @@ fun HomeScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(175.dp),
+                    .height(170.dp),
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = DarkRed
+                ),
+                elevation = CardDefaults.cardElevation(
+                    defaultElevation = 4.dp
                 )
             ) {
 
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(start = 17.dp, end = 5.dp),
+                        .padding(
+                            start = 17.dp,
+                            end = 0.dp
+                        ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
 
+                    // PROMOTION TEXT
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.Center
                     ) {
 
-                        Text(
-                            text = "HOT & FRESH",
-                            color = SoftPeach,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
                             text = "Delicious Pizza\nFor Everyone",
+                            fontFamily = ShrikhandFont,
                             color = White,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            lineHeight = 26.sp
+                            fontSize = 20.sp,
+                            lineHeight = 27.sp
                         )
 
                         Spacer(modifier = Modifier.height(12.dp))
@@ -286,29 +236,29 @@ fun HomeScreen(
                                 containerColor = OrangeRed
                             ),
                             contentPadding = PaddingValues(
-                                horizontal = 16.dp,
-                                vertical = 7.dp
+                                horizontal = 15.dp,
+                                vertical = 6.dp
                             )
                         ) {
 
                             Text(
                                 text = "Order Now",
                                 color = White,
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                     }
 
-                    // DELICIOUS PIZZA IMAGE
+                    // BIGGER PIZZA PROMO IMAGE
                     Image(
                         painter = painterResource(
                             id = R.drawable.pizza_promo
                         ),
                         contentDescription = "Delicious Pizza",
                         modifier = Modifier
-                            .size(190.dp)
-                            .offset(x = (-10).dp),
+                            .size(200.dp)
+                            .offset(x = 8.dp),
                         contentScale = ContentScale.Fit
                     )
                 }
@@ -317,19 +267,30 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(25.dp))
 
             // =================================
-            // POPULAR PIZZA
+            // POPULAR PIZZA SECTION
             // =================================
 
             Text(
                 text = "Popular Pizza in Our Shop",
+                fontFamily = ShrikhandFont,
                 fontSize = 21.sp,
-                fontWeight = FontWeight.Bold,
                 color = DarkRed
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(5.dp))
 
+            Text(
+                text = "Discover your next favorite pizza",
+                fontSize = 12.sp,
+                color = TextDark
+            )
+
+            Spacer(modifier = Modifier.height(15.dp))
+
+            // =================================
             // CATEGORY FILTER
+            // =================================
+
             Row(
                 modifier = Modifier.horizontalScroll(
                     rememberScrollState()
@@ -339,14 +300,19 @@ fun HomeScreen(
 
                 categories.forEach { category ->
 
-                    val isSelected = selectedCategory == category
+                    val isSelected =
+                        selectedCategory == category
 
                     Surface(
                         modifier = Modifier.clickable {
                             selectedCategory = category
                         },
                         shape = RoundedCornerShape(30.dp),
-                        color = if (isSelected) DarkRed else SoftPeach
+                        color = if (isSelected) {
+                            DarkRed
+                        } else {
+                            SoftPeach
+                        }
                     ) {
 
                         Text(
@@ -355,7 +321,11 @@ fun HomeScreen(
                                 horizontal = 19.dp,
                                 vertical = 10.dp
                             ),
-                            color = if (isSelected) White else DarkRed,
+                            color = if (isSelected) {
+                                White
+                            } else {
+                                DarkRed
+                            },
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         )
@@ -378,18 +348,25 @@ fun HomeScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .pointerInput(pizzas.size, selectedIndex) {
+                        .pointerInput(
+                            pizzas.size,
+                            selectedIndex
+                        ) {
 
                             detectHorizontalDragGestures(
+
                                 onHorizontalDrag = { _, amount ->
                                     dragAmount += amount
                                 },
+
                                 onDragEnd = {
 
                                     if (dragAmount < -50f) {
                                         selectedIndex =
                                             (selectedIndex + 1)
-                                                .coerceAtMost(pizzas.lastIndex)
+                                                .coerceAtMost(
+                                                    pizzas.lastIndex
+                                                )
 
                                     } else if (dragAmount > 50f) {
                                         selectedIndex =
@@ -399,22 +376,26 @@ fun HomeScreen(
 
                                     dragAmount = 0f
                                 },
+
                                 onDragCancel = {
                                     dragAmount = 0f
                                 }
                             )
                         },
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = White
                     ),
-                    elevation = CardDefaults.cardElevation(5.dp)
+                    elevation = CardDefaults.cardElevation(
+                        defaultElevation = 4.dp
+                    )
                 ) {
 
                     Column(
-                        modifier = Modifier.padding(15.dp)
+                        modifier = Modifier.padding(14.dp)
                     ) {
 
+                        // PIZZA IMAGE AND DETAILS
                         AnimatedContent(
                             targetState = selectedPizza,
                             transitionSpec = {
@@ -426,11 +407,14 @@ fun HomeScreen(
 
                             Column {
 
+                                // FULL PIZZA IMAGE
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(245.dp)
-                                        .clip(RoundedCornerShape(20.dp))
+                                        .height(220.dp)
+                                        .clip(
+                                            RoundedCornerShape(17.dp)
+                                        )
                                         .background(SoftPeach),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -440,8 +424,10 @@ fun HomeScreen(
                                         AsyncImage(
                                             model = pizza.imageUrl,
                                             contentDescription = pizza.name,
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentScale = ContentScale.Crop
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(8.dp),
+                                            contentScale = ContentScale.Fit
                                         )
 
                                     } else {
@@ -454,54 +440,72 @@ fun HomeScreen(
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(14.dp))
+                                Spacer(
+                                    modifier = Modifier.height(13.dp)
+                                )
 
+                                // NAME AND PRICE
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                    horizontalArrangement =
+                                        Arrangement.SpaceBetween,
+                                    verticalAlignment =
+                                        Alignment.CenterVertically
                                 ) {
 
                                     Text(
                                         text = pizza.name,
-                                        fontSize = 21.sp,
+                                        fontSize = 19.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = TextDark
+                                        color = TextDark,
+                                        modifier = Modifier.weight(1f)
+                                    )
+
+                                    Spacer(
+                                        modifier = Modifier.width(8.dp)
                                     )
 
                                     Text(
                                         text = "$${"%.2f".format(pizza.price)}",
-                                        fontSize = 20.sp,
+                                        fontSize = 19.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = DarkRed
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.height(7.dp))
+                                Spacer(
+                                    modifier = Modifier.height(6.dp)
+                                )
 
                                 Text(
                                     text = pizza.category,
-                                    fontSize = 13.sp,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = OrangeRed
                                 )
 
-                                Spacer(modifier = Modifier.height(7.dp))
+                                Spacer(
+                                    modifier = Modifier.height(7.dp)
+                                )
 
                                 Text(
                                     text = pizza.description,
                                     fontSize = 13.sp,
                                     color = TextDark,
-                                    lineHeight = 20.sp
+                                    lineHeight = 19.sp
                                 )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(
+                            modifier = Modifier.height(13.dp)
+                        )
 
-                        // INDICATORS
+                        // CAROUSEL INDICATORS
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center
+                            horizontalArrangement =
+                                Arrangement.Center
                         ) {
 
                             pizzas.forEachIndexed { index, _ ->
@@ -510,15 +514,22 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .padding(horizontal = 4.dp)
                                         .size(
-                                            width = if (index == selectedIndex) 22.dp else 7.dp,
+                                            width = if (
+                                                index == selectedIndex
+                                            ) {
+                                                21.dp
+                                            } else {
+                                                7.dp
+                                            },
                                             height = 7.dp
                                         )
                                         .clip(CircleShape)
                                         .background(
-                                            if (index == selectedIndex)
+                                            if (index == selectedIndex) {
                                                 DarkRed
-                                            else
+                                            } else {
                                                 SoftPeach
+                                            }
                                         )
                                 )
                             }
@@ -534,254 +545,24 @@ fun HomeScreen(
                             textAlign = TextAlign.Center
                         )
 
+                        // VIEW DETAILS
                         TextButton(
                             onClick = {
                                 onPizzaClick(selectedPizza.id)
                             },
-                            modifier = Modifier.align(Alignment.End)
+                            modifier = Modifier.align(
+                                Alignment.End
+                            )
                         ) {
 
                             Text(
-                                "View Details",
-                                color = DarkRed
+                                text = "View Details  →",
+                                color = DarkRed,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // =================================
-                // CUSTOMIZATION
-                // =================================
-
-                Text(
-                    text = "Customize Your Pizza",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = DarkRed
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // SIZE
-                Text(
-                    text = "Choose Size",
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextDark
-                )
-
-                Spacer(modifier = Modifier.height(9.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-
-                    listOf("Small", "Medium", "Large").forEach { size ->
-
-                        FilterChip(
-                            selected = selectedSize == size,
-                            onClick = {
-                                selectedSize = size
-                            },
-                            label = {
-                                Text(size)
-                            },
-                            modifier = Modifier.weight(1f),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = DarkRed,
-                                selectedLabelColor = White
-                            )
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(17.dp))
-
-                // CRUST
-                Text(
-                    text = "Choose Crust",
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextDark
-                )
-
-                Spacer(modifier = Modifier.height(9.dp))
-
-                Column {
-
-                    listOf("Thin", "Regular", "Thick", "Stuffed").forEach { crust ->
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    selectedCrust = crust
-                                }
-                                .padding(vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-
-                            RadioButton(
-                                selected = selectedCrust == crust,
-                                onClick = {
-                                    selectedCrust = crust
-                                },
-                                colors = RadioButtonDefaults.colors(
-                                    selectedColor = DarkRed
-                                )
-                            )
-
-                            Text(
-                                crust,
-                                color = TextDark
-                            )
-
-                            Spacer(modifier = Modifier.weight(1f))
-
-                            if (crust == "Stuffed") {
-
-                                Text(
-                                    "+$2.50",
-                                    color = OrangeRed,
-                                    fontSize = 12.sp
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(17.dp))
-
-                // TOPPINGS
-                Text(
-                    text = "Extra Toppings (+$1.00 each)",
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextDark
-                )
-
-                val toppings = listOf(
-                    "Extra Cheese",
-                    "Mushrooms",
-                    "Pepperoni",
-                    "Onions",
-                    "Black Olives"
-                )
-
-                toppings.forEach { topping ->
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-
-                                selectedToppings =
-                                    if (topping in selectedToppings) {
-                                        selectedToppings - topping
-                                    } else {
-                                        selectedToppings + topping
-                                    }
-                            }
-                            .padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-
-                        Checkbox(
-                            checked = topping in selectedToppings,
-                            onCheckedChange = { checked ->
-
-                                selectedToppings =
-                                    if (checked) {
-                                        selectedToppings + topping
-                                    } else {
-                                        selectedToppings - topping
-                                    }
-                            },
-                            colors = CheckboxDefaults.colors(
-                                checkedColor = DarkRed
-                            )
-                        )
-
-                        Text(
-                            topping,
-                            color = TextDark,
-                            fontSize = 14.sp
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // TOTAL PRICE
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = SoftPeach
-                    ),
-                    shape = RoundedCornerShape(15.dp)
-                ) {
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-
-                        Text(
-                            "Total Price",
-                            fontWeight = FontWeight.Bold,
-                            color = TextDark
-                        )
-
-                        Text(
-                            "$${"%.2f".format(totalPrice)}",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            color = DarkRed
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // ADD TO CART
-                Button(
-                    onClick = {
-
-                        CartData.add(
-                            CartItem(
-                                pizza = selectedPizza,
-                                size = selectedSize,
-                                crust = selectedCrust,
-                                toppings = selectedToppings.toList(),
-                                quantity = 1,
-                                unitPrice = totalPrice
-                            )
-                        )
-
-                        onNavigate("cart")
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(15.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = DarkRed
-                    )
-                ) {
-
-                    Icon(
-                        imageVector = Icons.Default.ShoppingBag,
-                        contentDescription = null
-                    )
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    Text(
-                        "Add to Cart",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
                 }
 
             } else {
@@ -791,25 +572,33 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
                         containerColor = White
-                    )
+                    ),
+                    shape = RoundedCornerShape(20.dp)
                 ) {
 
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(30.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment =
+                            Alignment.CenterHorizontally
                     ) {
 
                         Text(
-                            "No pizzas found",
+                            text = "No pizzas found",
                             fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
                             color = DarkRed
                         )
 
+                        Spacer(
+                            modifier = Modifier.height(5.dp)
+                        )
+
                         Text(
-                            "Try selecting another category.",
-                            color = TextDark
+                            text = "Try selecting another category.",
+                            color = TextDark,
+                            fontSize = 13.sp
                         )
                     }
                 }
