@@ -1,4 +1,3 @@
-
 package com.example.crispie_pizza_moblie.navigation
 
 import android.widget.Toast
@@ -39,7 +38,9 @@ fun AppNavigation() {
         startDestination = "login"
     ) {
 
+        // =========================
         // LOGIN SCREEN
+        // =========================
         composable("login") {
 
             LoginScreen(
@@ -47,7 +48,7 @@ fun AppNavigation() {
                 onLogin = { email, password ->
 
                     auth.signInWithEmailAndPassword(
-                        email,
+                        email.trim(),
                         password
                     ).addOnSuccessListener { result ->
 
@@ -72,7 +73,7 @@ fun AppNavigation() {
 
                                         val role = document.getString("role")
 
-                                        // BOTH ADMIN AND CUSTOMER GO TO HOME
+                                        // ADMIN AND CUSTOMER GO TO HOME
                                         val destination = when (role) {
                                             "admin", "user" -> "home"
                                             else -> null
@@ -115,7 +116,8 @@ fun AppNavigation() {
                                         ).show()
                                     }
 
-                                }.addOnFailureListener { exception ->
+                                }
+                                .addOnFailureListener { exception ->
 
                                     Toast.makeText(
                                         context,
@@ -141,7 +143,9 @@ fun AppNavigation() {
             )
         }
 
+        // =========================
         // REGISTER SCREEN
+        // =========================
         composable("register") {
 
             CrisPieRegisterScreen(
@@ -149,7 +153,7 @@ fun AppNavigation() {
                 onRegister = { name, email, phone, password ->
 
                     auth.createUserWithEmailAndPassword(
-                        email,
+                        email.trim(),
                         password
                     ).addOnSuccessListener { result ->
 
@@ -159,9 +163,9 @@ fun AppNavigation() {
 
                             val user = hashMapOf(
                                 "uid" to uid,
-                                "name" to name,
-                                "email" to email,
-                                "phone" to phone,
+                                "name" to name.trim(),
+                                "email" to email.trim(),
+                                "phone" to phone.trim(),
                                 "role" to "user"
                             )
 
@@ -182,8 +186,8 @@ fun AppNavigation() {
                                         }
                                         launchSingleTop = true
                                     }
-
-                                }.addOnFailureListener { exception ->
+                                }
+                                .addOnFailureListener { exception ->
 
                                     result.user?.delete()
 
@@ -219,7 +223,9 @@ fun AppNavigation() {
             )
         }
 
-        // SHARED HOME SCREEN: ADMIN AND CUSTOMER
+        // =========================
+        // HOME SCREEN
+        // =========================
         composable("home") {
 
             HomeScreen(
@@ -238,7 +244,9 @@ fun AppNavigation() {
             )
         }
 
-        // SHARED MENU SCREEN: ADMIN AND CUSTOMER
+        // =========================
+        // MENU SCREEN
+        // =========================
         composable("menu") {
 
             MenuScreen(
@@ -253,7 +261,9 @@ fun AppNavigation() {
             )
         }
 
+        // =========================
         // CUSTOMIZE SCREEN
+        // =========================
         composable(
             route = "customize/{pizzaId}",
             arguments = listOf(
@@ -290,7 +300,9 @@ fun AppNavigation() {
             }
         }
 
+        // =========================
         // CART SCREEN
+        // =========================
         composable("cart") {
 
             CartScreen(
@@ -305,7 +317,9 @@ fun AppNavigation() {
             )
         }
 
+        // =========================
         // PROFILE SCREEN
+        // =========================
         composable("profile") {
 
             ProfileScreen(
@@ -328,7 +342,9 @@ fun AppNavigation() {
             )
         }
 
+        // =========================
         // CUSTOMER ORDER HISTORY
+        // =========================
         composable("orders") {
 
             MyOrdersScreen(

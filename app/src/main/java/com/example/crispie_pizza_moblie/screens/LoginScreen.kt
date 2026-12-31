@@ -80,7 +80,7 @@ fun LoginScreen(
             )
 
             // Move only P I Z Z A further down
-            Spacer(Modifier.height(25.dp))
+            Spacer(Modifier.height(5.dp))
 
             Text(
                 text = "P I Z Z A",
@@ -90,7 +90,7 @@ fun LoginScreen(
                 letterSpacing = 2.sp
             )
         }
-
+        Spacer(modifier = Modifier.height(5.dp))
         // =========================
         // PIZZA IMAGE
         // =========================
@@ -152,7 +152,7 @@ fun LoginScreen(
                 )
             ) {
                 Text(
-                    text = "Welcome Back! 👋",
+                    text = "Welcome Back! ",
                     fontSize = 23.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.SansSerif,
@@ -366,7 +366,7 @@ fun LoginScreen(
         Spacer(Modifier.height(15.dp))
 
         Text(
-            text = "❤️ Made with love for pizza lovers",
+            text = "Made with love for pizza lovers",
             fontSize = 11.sp,
             color = Brown
         )
