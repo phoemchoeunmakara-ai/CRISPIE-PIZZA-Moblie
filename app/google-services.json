@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "431469756600",
+    "project_id": "crispie-pizza",
+    "storage_bucket": "crispie-pizza.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:431469756600:android:1f7870aaede81d39f9744d",
+        "android_client_info": {
+          "package_name": "com.example.crispie_pizza_moblie"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDVjFhYetMcfe4o0xTzCBf08rSORPgXaLM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
