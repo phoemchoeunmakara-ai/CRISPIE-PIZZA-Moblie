@@ -140,7 +140,9 @@ fun AdminDashboardScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(
+                modifier = Modifier.padding(top = 24.dp)
+            ) {
                 Text(
                     "CRISPIE PIZZA",
                     color = PizzaOrange,

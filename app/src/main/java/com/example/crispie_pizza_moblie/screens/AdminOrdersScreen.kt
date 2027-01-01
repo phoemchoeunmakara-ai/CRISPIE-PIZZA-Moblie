@@ -8,10 +8,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,34 +19,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import java.util.Locale
 
-private val AdminOrdersCream = Color(0xFFFFF3DE)
-private val AdminOrdersOrange = Color(0xFFE9430A)
-private val AdminOrdersRed = Color(0xFF8F1018)
-private val AdminOrdersDark = Color(0xFF30231F)
-private val AdminOrdersMuted = Color(0xFF81736D)
-
-private data class AdminOrderItem(
-    val pizzaName: String,
-    val size: String,
-    val crust: String,
-    val toppings: List<String>,
-    val quantity: Int,
-    val itemTotal: Double
-)
-
-private data class AdminOrder(
-    val id: String,
-    val orderNumber: String,
-    val userId: String,
-    val customerEmail: String,
-    val status: String,
-    val total: Double,
-    val items: List<AdminOrderItem>
-)
+private val OrdersRed = Color(0xFF8F1018)
+private val OrdersOrange = Color(0xFFE9430A)
+private val OrdersCream = Color(0xFFFFF3DE)
+private val OrdersMuted = Color(0xFF81736D)
 
 @Composable
 fun AdminOrdersScreen(
@@ -55,66 +35,36 @@ fun AdminOrdersScreen(
 ) {
     val db = remember { FirebaseFirestore.getInstance() }
 
-    var orders by remember { mutableStateOf<List<AdminOrder>>(emptyList()) }
+    var orders by remember {
+        mutableStateOf<List<DocumentSnapshot>>(emptyList())
+    }
+
     var loading by remember { mutableStateOf(true) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var updatingOrder by remember { mutableStateOf<String?>(null) }
     var actionMessage by remember { mutableStateOf<String?>(null) }
-    var updatingOrderId by remember { mutableStateOf<String?>(null) }
-    var selectedOrder by remember { mutableStateOf<AdminOrder?>(null) }
+
+    var searchText by remember { mutableStateOf("") }
+    var selectedFilter by remember { mutableStateOf("All") }
+
+    val expandedOrders = remember {
+        mutableStateMapOf<String, Boolean>()
+    }
 
     DisposableEffect(Unit) {
         val registration: ListenerRegistration =
             db.collection("orders")
-                .addSnapshotListener { snapshot, exception ->
-
-                    if (exception != null) {
-                        error = exception.localizedMessage
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        errorMessage = error.localizedMessage
                             ?: "Unable to load orders."
                         loading = false
                     } else if (snapshot != null) {
-
-                        orders = snapshot.documents.map { document ->
-
-                            val rawItems =
-                                document.get("items") as? List<*>
-                                    ?: emptyList<Any>()
-
-                            val parsedItems = rawItems.mapNotNull { raw ->
-                                val item = raw as? Map<*, *> ?: return@mapNotNull null
-
-                                AdminOrderItem(
-                                    pizzaName = item["pizzaName"] as? String
-                                        ?: "Unknown pizza",
-                                    size = item["size"] as? String
-                                        ?: "Medium",
-                                    crust = item["crust"] as? String
-                                        ?: "Regular",
-                                    toppings = (item["toppings"] as? List<*>)
-                                        ?.mapNotNull { it as? String }
-                                        ?: emptyList(),
-                                    quantity = (item["quantity"] as? Number)
-                                        ?.toInt() ?: 1,
-                                    itemTotal = (item["itemTotal"] as? Number)
-                                        ?.toDouble() ?: 0.0
-                                )
-                            }
-
-                            AdminOrder(
-                                id = document.id,
-                                orderNumber = document.getString("orderNumber")
-                                    ?: document.id,
-                                userId = document.getString("userId") ?: "",
-                                customerEmail = document.getString("customerEmail")
-                                    ?: "No email provided",
-                                status = document.getString("status")
-                                    ?: "Preparing",
-                                total = (document.get("total") as? Number)
-                                    ?.toDouble() ?: 0.0,
-                                items = parsedItems
-                            )
-                        }.sortedByDescending { it.id }
-
-                        error = null
+                        orders = snapshot.documents.sortedByDescending {
+                            it.getTimestamp("createdAt")
+                                ?.toDate()?.time ?: 0L
+                        }
+                        errorMessage = null
                         loading = false
                     }
                 }
@@ -124,398 +74,476 @@ fun AdminOrdersScreen(
         }
     }
 
-    fun updateOrderStatus(order: AdminOrder, newStatus: String) {
-        if (updatingOrderId != null) return
+    val filteredOrders = orders.filter { order ->
+        val status = order.getString("status") ?: "Unknown"
+        val orderNumber = order.getString("orderNumber") ?: order.id
+        val email = order.getString("customerEmail") ?: ""
 
-        updatingOrderId = order.id
+        val matchesSearch =
+            orderNumber.contains(searchText, ignoreCase = true) ||
+                    email.contains(searchText, ignoreCase = true) ||
+                    order.id.contains(searchText, ignoreCase = true)
+
+        val matchesFilter =
+            selectedFilter == "All" || status == selectedFilter
+
+        matchesSearch && matchesFilter
+    }
+
+    fun updateStatus(orderId: String, status: String) {
+        if (updatingOrder != null) return
+
+        updatingOrder = orderId
         actionMessage = null
 
         db.collection("orders")
-            .document(order.id)
-            .update("status", newStatus)
+            .document(orderId)
+            .update("status", status)
             .addOnSuccessListener {
-                updatingOrderId = null
-                actionMessage =
-                    "Order ${order.orderNumber} updated to $newStatus."
+                actionMessage = "Order updated to $status."
+                updatingOrder = null
             }
             .addOnFailureListener { exception ->
-                updatingOrderId = null
                 actionMessage = exception.localizedMessage
-                    ?: "Could not update order. Please try again."
+                    ?: "Unable to update order."
+                updatingOrder = null
             }
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(AdminOrdersCream)
+            .background(OrdersCream)
+            .padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = 32.dp,
+                bottom = 12.dp
+            )
     ) {
-
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color.White)
-                .padding(horizontal = 18.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
                 Icon(
                     Icons.Default.ArrowBack,
                     contentDescription = "Back",
-                    tint = AdminOrdersRed
+                    tint = OrdersRed
                 )
             }
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "CUSTOMER ORDERS",
-                    color = AdminOrdersOrange,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    "Orders Details",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = OrdersRed
                 )
                 Text(
-                    "Manage all incoming orders",
-                    color = AdminOrdersMuted,
-                    fontSize = 12.sp
+                    "Manage orders from all customers",
+                    fontSize = 12.sp,
+                    color = OrdersMuted
                 )
             }
 
             Icon(
                 Icons.Default.ReceiptLong,
                 contentDescription = null,
-                tint = AdminOrdersRed,
-                modifier = Modifier.size(27.dp)
+                tint = OrdersOrange,
+                modifier = Modifier.size(28.dp)
             )
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                "All orders (${orders.size})",
-                color = AdminOrdersDark,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold
-            )
+        Spacer(Modifier.height(24.dp))
 
-            if (loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(21.dp),
-                    color = AdminOrdersOrange,
-                    strokeWidth = 2.dp
+        OutlinedTextField(
+            value = searchText,
+            onValueChange = { searchText = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text("Search order number or email") },
+            shape = RoundedCornerShape(13.dp)
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        Text(
+            "Filter by status",
+            fontSize = 13.sp,
+            color = OrdersMuted,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        Spacer(Modifier.height(7.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            listOf(
+                "All",
+                "Preparing",
+                "Accepted",
+                "Completed",
+                "Cancelled"
+            ).forEach { filter ->
+                FilterChip(
+                    selected = selectedFilter == filter,
+                    onClick = { selectedFilter = filter },
+                    label = {
+                        Text(filter, fontSize = 10.sp)
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = OrdersRed,
+                        selectedLabelColor = Color.White
+                    )
                 )
             }
         }
 
-        if (error != null) {
-            Text(
-                text = error!!,
-                color = AdminOrdersRed,
-                modifier = Modifier.padding(horizontal = 18.dp)
-            )
+        Spacer(Modifier.height(12.dp))
+
+        Text(
+            "${filteredOrders.size} orders",
+            color = OrdersRed,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        actionMessage?.let {
+            Spacer(Modifier.height(6.dp))
+            Text(it, color = OrdersRed, fontSize = 12.sp)
         }
 
-        if (actionMessage != null) {
-            Text(
-                text = actionMessage!!,
-                color = AdminOrdersRed,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(horizontal = 18.dp)
-            )
+        errorMessage?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, color = OrdersRed, fontSize = 13.sp)
         }
 
         when {
             loading -> {
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = AdminOrdersOrange)
+                    CircularProgressIndicator(color = OrdersOrange)
                 }
             }
 
-            orders.isEmpty() -> {
+            filteredOrders.isEmpty() -> {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
+                        .fillMaxWidth()
+                        .weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("🍕", fontSize = 48.sp)
-                        Spacer(Modifier.height(12.dp))
-                        Text(
-                            "No orders yet",
-                            color = AdminOrdersDark,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            "Customer orders will appear here.",
-                            color = AdminOrdersMuted,
-                            fontSize = 13.sp
-                        )
-                    }
+                    Text(
+                        if (orders.isEmpty()) "No customer orders yet."
+                        else "No matching orders found.",
+                        color = OrdersMuted
+                    )
                 }
             }
 
             else -> {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        bottom = 24.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(13.dp)
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(orders, key = { it.id }) { order ->
+                    items(
+                        items = filteredOrders,
+                        key = { it.id }
+                    ) { document ->
 
-                        AdminOrderCard(
-                            order = order,
-                            isUpdating = updatingOrderId == order.id,
-                            onViewDetails = {
-                                selectedOrder = order
-                            },
-                            onAccept = {
-                                updateOrderStatus(order, "Accepted")
-                            },
-                            onCancel = {
-                                updateOrderStatus(order, "Cancelled")
+                        val orderId = document.id
+                        val status =
+                            document.getString("status") ?: "Unknown"
+                        val orderNumber =
+                            document.getString("orderNumber") ?: orderId
+                        val email =
+                            document.getString("customerEmail")
+                                ?: "No customer email"
+                        val total =
+                            (document.get("total") as? Number)
+                                ?.toDouble() ?: 0.0
+                        val orderItems =
+                            document.get("items") as? List<*>
+                                ?: emptyList<Any>()
+
+                        val expanded =
+                            expandedOrders[orderId] == true
+                        val isUpdating = updatingOrder == orderId
+
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(17.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color.White
+                            ),
+                            elevation = CardDefaults.cardElevation(2.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(15.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(
+                                            "Order #$orderNumber",
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF30231F),
+                                            fontSize = 15.sp
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            email,
+                                            color = OrdersMuted,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+
+                                    OrderStatusBadge(status)
+                                }
+
+                                Spacer(Modifier.height(10.dp))
+
+                                Text(
+                                    "Total: ${
+                                        String.format(
+                                            Locale.US,
+                                            "$%.2f",
+                                            total
+                                        )
+                                    }",
+                                    color = OrdersOrange,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                OutlinedButton(
+                                    onClick = {
+                                        expandedOrders[orderId] = !expanded
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Icon(
+                                        if (expanded)
+                                            Icons.Default.ExpandLess
+                                        else
+                                            Icons.Default.ExpandMore,
+                                        contentDescription = null
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        if (expanded) "Hide details"
+                                        else "View order details"
+                                    )
+                                }
+
+                                if (expanded) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(vertical = 10.dp)
+                                    )
+
+                                    Text(
+                                        "ORDER ITEMS",
+                                        color = OrdersRed,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp
+                                    )
+
+                                    if (orderItems.isEmpty()) {
+                                        Text(
+                                            "No item details found.",
+                                            color = OrdersMuted,
+                                            fontSize = 12.sp
+                                        )
+                                    }
+
+                                    orderItems.forEachIndexed { index, item ->
+                                        val map = item as? Map<*, *>
+
+                                        if (map != null) {
+                                            val name =
+                                                map["pizzaName"]?.toString()
+                                                    ?: "Pizza"
+                                            val size =
+                                                map["size"]?.toString()
+                                                    ?: "Medium"
+                                            val crust =
+                                                map["crust"]?.toString()
+                                                    ?: "Regular"
+                                            val quantity =
+                                                (map["quantity"] as? Number)
+                                                    ?.toInt() ?: 1
+                                            val itemTotal =
+                                                (map["itemTotal"] as? Number)
+                                                    ?.toDouble() ?: 0.0
+                                            val toppings =
+                                                (map["toppings"] as? List<*>)
+                                                    ?.joinToString(", ")
+                                                    ?.ifBlank { "None" }
+                                                    ?: "None"
+
+                                            Column(
+                                                modifier = Modifier.padding(
+                                                    vertical = 8.dp
+                                                )
+                                            ) {
+                                                Text(
+                                                    "${index + 1}. $name",
+                                                    color = Color(0xFF30231F),
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                Text(
+                                                    "Size: $size | Crust: $crust",
+                                                    color = OrdersMuted,
+                                                    fontSize = 12.sp
+                                                )
+                                                Text(
+                                                    "Toppings: $toppings",
+                                                    color = OrdersMuted,
+                                                    fontSize = 12.sp
+                                                )
+                                                Text(
+                                                    "Quantity: $quantity",
+                                                    color = OrdersMuted,
+                                                    fontSize = 12.sp
+                                                )
+                                                Text(
+                                                    "Item total: ${
+                                                        String.format(
+                                                            Locale.US,
+                                                            "$%.2f",
+                                                            itemTotal
+                                                        )
+                                                    }",
+                                                    color = OrdersOrange,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 12.sp
+                                                )
+                                            }
+                                            HorizontalDivider(
+                                                color = OrdersCream
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Spacer(Modifier.height(10.dp))
+
+                                if (status != "Completed" &&
+                                    status != "Cancelled"
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement =
+                                            Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        if (status == "Preparing") {
+                                            Button(
+                                                onClick = {
+                                                    updateStatus(
+                                                        orderId,
+                                                        "Accepted"
+                                                    )
+                                                },
+                                                enabled = !isUpdating &&
+                                                        updatingOrder == null,
+                                                modifier = Modifier.weight(1f),
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor =
+                                                        Color(0xFF39845A)
+                                                )
+                                            ) {
+                                                Text("Accept")
+                                            }
+                                        }
+
+                                        Button(
+                                            onClick = {
+                                                updateStatus(
+                                                    orderId,
+                                                    "Completed"
+                                                )
+                                            },
+                                            enabled = !isUpdating &&
+                                                    updatingOrder == null,
+                                            modifier = Modifier.weight(1f),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = OrdersOrange
+                                            )
+                                        ) {
+                                            Text(
+                                                if (isUpdating) "Updating..."
+                                                else "Complete"
+                                            )
+                                        }
+
+                                        Button(
+                                            onClick = {
+                                                updateStatus(
+                                                    orderId,
+                                                    "Cancelled"
+                                                )
+                                            },
+                                            enabled = !isUpdating &&
+                                                    updatingOrder == null,
+                                            modifier = Modifier.weight(1f),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = OrdersRed
+                                            )
+                                        ) {
+                                            Text("Cancel")
+                                        }
+                                    }
+                                } else {
+                                    Text(
+                                        "This order is $status.",
+                                        color = OrdersMuted,
+                                        fontSize = 12.sp
+                                    )
+                                }
                             }
-                        )
+                        }
                     }
                 }
             }
         }
-    }
-
-    selectedOrder?.let { order ->
-        AlertDialog(
-            onDismissRequest = { selectedOrder = null },
-            title = {
-                Text(
-                    "Order ${order.orderNumber}",
-                    color = AdminOrdersRed,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Column(
-                    modifier = Modifier.heightIn(max = 430.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    Text("Customer: ${order.customerEmail}")
-                    Text("User ID: ${order.userId}")
-                    Text("Status: ${order.status}")
-                    HorizontalDivider()
-
-                    Text(
-                        "ORDER ITEMS",
-                        fontWeight = FontWeight.Bold,
-                        color = AdminOrdersOrange
-                    )
-
-                    order.items.forEachIndexed { index, item ->
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(
-                                "${index + 1}. ${item.pizzaName}",
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text("Size: ${item.size}")
-                            Text("Crust: ${item.crust}")
-                            Text(
-                                "Toppings: ${
-                                    if (item.toppings.isEmpty()) "None"
-                                    else item.toppings.joinToString(", ")
-                                }"
-                            )
-                            Text("Quantity: ${item.quantity}")
-                            Text(
-                                "Item total: ${
-                                    String.format(Locale.US, "$%.2f", item.itemTotal)
-                                }"
-                            )
-                        }
-                        HorizontalDivider()
-                    }
-
-                    Text(
-                        "TOTAL: ${String.format(Locale.US, "$%.2f", order.total)}",
-                        fontWeight = FontWeight.ExtraBold,
-                        color = AdminOrdersRed,
-                        fontSize = 17.sp
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { selectedOrder = null }) {
-                    Text("Close", color = AdminOrdersRed)
-                }
-            },
-            containerColor = Color.White
-        )
     }
 }
 
 @Composable
-private fun AdminOrderCard(
-    order: AdminOrder,
-    isUpdating: Boolean,
-    onViewDetails: () -> Unit,
-    onAccept: () -> Unit,
-    onCancel: () -> Unit
-) {
-    val statusColor = when (order.status) {
+private fun OrderStatusBadge(status: String) {
+    val color = when (status) {
+        "Preparing" -> Color(0xFFB66A12)
         "Accepted" -> Color(0xFF39845A)
-        "Cancelled" -> Color(0xFFB3261E)
-        "Completed" -> Color(0xFF39845A)
-        "Ready" -> Color(0xFFB66A12)
-        else -> AdminOrdersOrange
+        "Completed" -> Color(0xFF26734D)
+        "Cancelled" -> OrdersRed
+        else -> OrdersMuted
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    Surface(
+        color = color.copy(alpha = 0.12f),
+        shape = RoundedCornerShape(20.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "Order #${order.orderNumber}",
-                    color = AdminOrdersDark,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
-                )
-
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = statusColor.copy(alpha = 0.12f)
-                ) {
-                    Text(
-                        order.status,
-                        color = statusColor,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(
-                            horizontal = 11.dp,
-                            vertical = 6.dp
-                        )
-                    )
-                }
-            }
-
-            Text(
-                "Customer: ${order.customerEmail}",
-                color = AdminOrdersMuted,
-                fontSize = 12.sp
+        Text(
+            text = status,
+            color = color,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(
+                horizontal = 10.dp,
+                vertical = 6.dp
             )
-
-            Text(
-                "${order.items.size} item type(s)",
-                color = AdminOrdersDark,
-                fontSize = 13.sp
-            )
-
-            order.items.forEach { item ->
-                Text(
-                    "🍕 ${item.pizzaName}  × ${item.quantity}",
-                    color = AdminOrdersDark,
-                    fontSize = 13.sp
-                )
-            }
-
-            Text(
-                "Total: ${String.format(Locale.US, "$%.2f", order.total)}",
-                color = AdminOrdersRed,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-
-            OutlinedButton(
-                onClick = onViewDetails,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(
-                    Icons.Default.ReceiptLong,
-                    contentDescription = null
-                )
-                Spacer(Modifier.width(7.dp))
-                Text("View order details")
-            }
-
-            if (order.status == "Preparing") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    Button(
-                        onClick = onAccept,
-                        enabled = !isUpdating,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF39845A)
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        if (isUpdating) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(17.dp),
-                                color = Color.White,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(
-                                Icons.Default.CheckCircle,
-                                contentDescription = null
-                            )
-                            Spacer(Modifier.width(5.dp))
-                            Text("Accept")
-                        }
-                    }
-
-                    OutlinedButton(
-                        onClick = onCancel,
-                        enabled = !isUpdating,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = AdminOrdersRed
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.Cancel,
-                            contentDescription = null
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        Text("Cancel")
-                    }
-                }
-            } else {
-                Text(
-                    if (order.status == "Accepted")
-                        "This order has been accepted."
-                    else if (order.status == "Cancelled")
-                        "This order has been cancelled."
-                    else
-                        "Current status: ${order.status}",
-                    color = AdminOrdersMuted,
-                    fontSize = 12.sp
-                )
-            }
-        }
+        )
     }
 }
