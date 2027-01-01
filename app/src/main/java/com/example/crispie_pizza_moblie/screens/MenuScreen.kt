@@ -265,7 +265,6 @@ fun MenuScreen(
                                         Arrangement.spacedBy(8.dp)
                                 ) {
 
-
                                     OutlinedButton(
                                         onClick = {
                                             editingPizza = pizza
@@ -403,7 +402,6 @@ fun MenuScreen(
                                     "Pizza deleted successfully!"
                                 deletingPizza = null
                             },
-
 
                             onError = {
                                 actionMessage = it
@@ -581,7 +579,6 @@ private fun PizzaEditorDialog(
 
         text = {
 
-
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -677,8 +674,7 @@ private fun PizzaEditorDialog(
                     }
                 }
 
-// NAME
-
+                // NAME
 
                 OutlinedTextField(
                     value = name,
@@ -801,7 +797,6 @@ private fun PizzaEditorDialog(
                 // ERROR
 
                 if (error != null) {
-
 
                     Text(
                         text = error ?: "",

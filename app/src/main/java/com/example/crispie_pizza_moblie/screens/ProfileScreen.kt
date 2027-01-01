@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.crispie_pizza_moblie.ui.theme.DarkRed
@@ -42,7 +43,7 @@ fun ProfileScreen(
     var loading by remember { mutableStateOf(true) }
     var profileError by remember { mutableStateOf("") }
 
-    // Load current user's information from Firebase
+    // Load customer information from Firestore
     LaunchedEffect(uid) {
 
         if (currentUser == null) {
@@ -60,7 +61,6 @@ fun ProfileScreen(
             .addOnSuccessListener { document ->
 
                 if (document.exists()) {
-
                     fullName =
                         document.getString("name")
                             ?: document.getString("fullName")
@@ -73,7 +73,6 @@ fun ProfileScreen(
                         email = document.getString("email")
                             ?: "Not connected"
                     }
-
                 } else {
                     fullName = currentUser.displayName ?: "Pizza Lover"
                     profileError = "Profile document not found."
@@ -98,49 +97,91 @@ fun ProfileScreen(
             .background(ProfileCream)
     ) {
 
-        // HEADER
+        // =========================
+        // PROFILE HEADER
+        // =========================
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    DarkRed,
-                    RoundedCornerShape(
+                    color = DarkRed,
+                    shape = RoundedCornerShape(
                         bottomStart = 30.dp,
                         bottomEnd = 30.dp
                     )
                 )
-                .padding(24.dp)
+                .padding(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = 30.dp,
+                    bottom = 28.dp
+                )
         ) {
 
-            Text(
-                "MY PROFILE",
-                color = Color.White,
-                fontSize = 25.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
+            // BACK BUTTON + TITLE
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
 
-            Spacer(Modifier.height(22.dp))
+                Surface(
+                    onClick = {
+                        // Return to customer Home screen
+                        onNavigate("home")
+                    },
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.15f),
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = "Back to Home",
+                            tint = Color.White,
+                            modifier = Modifier.size(23.dp)
+                        )
+                    }
+                }
 
+                Spacer(Modifier.width(15.dp))
+
+                Text(
+                    text = "MY PROFILE",
+                    color = Color.White,
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.sp
+                )
+            }
+
+            Spacer(Modifier.height(32.dp))
+
+            // PROFILE AVATAR + WELCOME
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
 
                 Surface(
-                    modifier = Modifier.size(76.dp),
+                    modifier = Modifier.size(82.dp),
                     shape = CircleShape,
                     color = Color.White
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        contentAlignment = Alignment.Center
+                    ) {
                         Icon(
-                            Icons.Default.Person,
-                            contentDescription = "Profile",
+                            imageVector = Icons.Default.Person,
+                            contentDescription = "Customer Profile",
                             tint = DarkRed,
-                            modifier = Modifier.size(48.dp)
+                            modifier = Modifier.size(52.dp)
                         )
                     }
                 }
 
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(17.dp))
 
                 Column(
                     modifier = Modifier.weight(1f)
@@ -150,27 +191,42 @@ fun ProfileScreen(
                         text = if (loading) {
                             "Welcome!"
                         } else {
-                            "Welcome, $fullName!"
+                            "Welcome,"
+                        },
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 14.sp
+                    )
+
+                    Spacer(Modifier.height(4.dp))
+
+                    Text(
+                        text = if (loading) {
+                            "Loading..."
+                        } else {
+                            fullName
                         },
                         color = Color.White,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
 
                     Spacer(Modifier.height(5.dp))
 
                     Text(
-                        "Your CRISPIE PIZZA account",
+                        text = "Your CRISPIE PIZZA account",
                         color = Color.White.copy(alpha = 0.8f),
                         fontSize = 12.sp
                     )
                 }
             }
-
-            Spacer(Modifier.height(20.dp))
         }
 
+        // =========================
         // PROFILE CONTENT
+        // =========================
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -179,16 +235,15 @@ fun ProfileScreen(
                 .padding(horizontal = 20.dp)
         ) {
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(26.dp))
 
-            Text(
-                "Account Information",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = DarkRed
+            // ACCOUNT INFORMATION
+            ProfileSectionTitle(
+                title = "Account Information",
+                subtitle = "Your personal account details"
             )
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(13.dp))
 
             ProfileCard {
 
@@ -198,7 +253,9 @@ fun ProfileScreen(
                     subtitle = fullName
                 )
 
-                HorizontalDivider(color = Color(0xFFEEEEEE))
+                HorizontalDivider(
+                    color = Color(0xFFEEEEEE)
+                )
 
                 ProfileItem(
                     icon = Icons.Default.Email,
@@ -208,29 +265,27 @@ fun ProfileScreen(
             }
 
             if (profileError.isNotBlank()) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
 
                 Text(
-                    profileError,
+                    text = profileError,
                     color = Color.Red,
                     fontSize = 12.sp
                 )
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(28.dp))
 
-            Text(
-                "My Activities",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = DarkRed
+            // MY ACTIVITIES
+            ProfileSectionTitle(
+                title = "My Activities",
+                subtitle = "Manage your pizza orders and shopping"
             )
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(13.dp))
 
             ProfileCard {
 
-                // MY ORDERS
                 ProfileAction(
                     icon = Icons.Default.ShoppingBag,
                     title = "My Orders",
@@ -240,9 +295,10 @@ fun ProfileScreen(
                     }
                 )
 
-                HorizontalDivider(color = Color(0xFFEEEEEE))
+                HorizontalDivider(
+                    color = Color(0xFFEEEEEE)
+                )
 
-                // MY CART
                 ProfileAction(
                     icon = Icons.Default.ShoppingCart,
                     title = "My Cart",
@@ -252,9 +308,10 @@ fun ProfileScreen(
                     }
                 )
 
-                HorizontalDivider(color = Color(0xFFEEEEEE))
+                HorizontalDivider(
+                    color = Color(0xFFEEEEEE)
+                )
 
-                // EXPLORE MENU
                 ProfileAction(
                     icon = Icons.Default.Restaurant,
                     title = "Explore Menu",
@@ -265,40 +322,57 @@ fun ProfileScreen(
                 )
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(28.dp))
 
-            // LOGOUT
+            // LOGOUT BUTTON
             OutlinedButton(
-                onClick = {
-                    onLogout()
-                },
+                onClick = onLogout,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp),
-                shape = RoundedCornerShape(15.dp),
+                    .height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.5.dp,
+                    DarkRed.copy(alpha = 0.5f)
+                ),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = DarkRed
                 )
             ) {
 
                 Icon(
-                    Icons.Default.Logout,
-                    contentDescription = null
+                    imageVector = Icons.Default.Logout,
+                    contentDescription = null,
+                    modifier = Modifier.size(21.dp)
                 )
 
                 Spacer(Modifier.width(10.dp))
 
                 Text(
-                    "LOG OUT",
+                    text = "LOG OUT",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
+                    fontSize = 15.sp,
+                    letterSpacing = 1.sp
                 )
             }
 
-            Spacer(Modifier.height(15.dp))
+            Spacer(Modifier.height(20.dp))
+
+            // FOOTER
+            Text(
+                text = "CRISPIE PIZZA",
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                color = DarkRed,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
+            )
+
+            Spacer(Modifier.height(4.dp))
 
             Text(
-                "CRISPIE PIZZA • Version 1.0",
+                text = "Good Pizza, Good Mood!",
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
                 color = ProfileGray,
@@ -309,6 +383,37 @@ fun ProfileScreen(
         }
     }
 }
+
+// =========================
+// SECTION TITLE
+// =========================
+
+@Composable
+private fun ProfileSectionTitle(
+    title: String,
+    subtitle: String
+) {
+    Column {
+        Text(
+            text = title,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+            color = DarkRed
+        )
+
+        Spacer(Modifier.height(4.dp))
+
+        Text(
+            text = subtitle,
+            fontSize = 12.sp,
+            color = ProfileGray
+        )
+    }
+}
+
+// =========================
+// PROFILE CARD
+// =========================
 
 @Composable
 private fun ProfileCard(
@@ -325,11 +430,15 @@ private fun ProfileCard(
         )
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 15.dp),
+            modifier = Modifier.padding(horizontal = 16.dp),
             content = content
         )
     }
 }
+
+// =========================
+// ACCOUNT INFORMATION ITEM
+// =========================
 
 @Composable
 private fun ProfileItem(
@@ -340,35 +449,56 @@ private fun ProfileItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 15.dp),
+            .padding(vertical = 17.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
 
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = OrangeRed,
-            modifier = Modifier.size(25.dp)
-        )
+        Surface(
+            modifier = Modifier.size(43.dp),
+            shape = RoundedCornerShape(13.dp),
+            color = OrangeRed.copy(alpha = 0.10f)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = OrangeRed,
+                    modifier = Modifier.size(23.dp)
+                )
+            }
+        }
 
-        Spacer(Modifier.width(15.dp))
+        Spacer(Modifier.width(14.dp))
 
-        Column {
+        Column(
+            modifier = Modifier.weight(1f)
+        ) {
+
             Text(
-                title,
-                fontSize = 13.sp,
+                text = title,
+                fontSize = 12.sp,
                 color = ProfileGray
             )
 
+            Spacer(Modifier.height(4.dp))
+
             Text(
-                subtitle,
+                text = subtitle,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = DarkRed
+                color = DarkRed,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
+
+// =========================
+// PROFILE NAVIGATION ITEM
+// =========================
 
 @Composable
 private fun ProfileAction(
@@ -385,41 +515,54 @@ private fun ProfileAction(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 15.dp),
+                .padding(vertical = 17.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
 
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = OrangeRed,
-                modifier = Modifier.size(25.dp)
-            )
+            Surface(
+                modifier = Modifier.size(45.dp),
+                shape = RoundedCornerShape(13.dp),
+                color = OrangeRed.copy(alpha = 0.10f)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = OrangeRed,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
 
-            Spacer(Modifier.width(15.dp))
+            Spacer(Modifier.width(14.dp))
 
             Column(
                 modifier = Modifier.weight(1f)
             ) {
 
                 Text(
-                    title,
+                    text = title,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = DarkRed
                 )
 
+                Spacer(Modifier.height(4.dp))
+
                 Text(
-                    subtitle,
+                    text = subtitle,
                     fontSize = 12.sp,
                     color = ProfileGray
                 )
             }
 
             Icon(
-                Icons.Default.ChevronRight,
-                contentDescription = "Open",
-                tint = ProfileGray
+                imageVector = Icons.Default.ChevronRight,
+                contentDescription = "Open $title",
+                tint = DarkRed.copy(alpha = 0.65f),
+                modifier = Modifier.size(25.dp)
             )
         }
     }
