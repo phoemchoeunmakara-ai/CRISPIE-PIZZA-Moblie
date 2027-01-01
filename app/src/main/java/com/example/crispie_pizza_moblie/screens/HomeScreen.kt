@@ -57,7 +57,11 @@ fun HomeScreen(
 ) {
 
     val categories = listOf(
-        "All", "Classic", "Meat", "Veggie", "Spicy"
+        "All",
+        "Classic",
+        "Seafood",
+        "Special",
+        "Vegetarian"
     )
 
     var selectedCategory by remember {
@@ -100,9 +104,6 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // =================================
-            // HEADER - LOGO WITHOUT RED BOX
-            // =================================
 
             Row(
                 modifier = Modifier
@@ -163,9 +164,7 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(19.dp))
 
-            // =================================
-            // GREETING
-            // =================================
+
 
             Text(
                 text = "Hello, Pizza Lover!",
